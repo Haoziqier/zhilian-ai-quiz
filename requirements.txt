@@ -1,0 +1,2 @@
+# Only needed for PDF and converted PPT. The built-in demo uses the standard library.
+pypdf>=6.1,<8
