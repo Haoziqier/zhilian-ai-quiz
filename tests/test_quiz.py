@@ -117,4 +117,3 @@ class TestQuiz(unittest.TestCase):
                 self.assertNotIn(self.pages[0]['file'],stub.payload['messages'][1]['content'])
             finally:
                 stub.shutdown()
-

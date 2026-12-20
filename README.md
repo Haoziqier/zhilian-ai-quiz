@@ -133,8 +133,10 @@ ZHILIAN_PORT=8765
 
 个人独立项目。作者负责需求梳理、交互设计、出题与反馈规则、工程实现和评测设计。代码按 [MIT](LICENSE) 授权。使用者保留其输入内容原有的权利和义务。请勿公开传播未获授权的资料、生成内容或学习记录。模型输出供学习辅助，请自行复核。
 
-**GitHub About**  
+**GitHub About**
+
 从个人课件生成可查原文的中文选择题，记录错因并生成专项复练。可本机运行，提供无密钥演示和可选模型接口。
 
-**Topics**  
+**Topics**
+
 `quiz-generator` `ai-education` `document-processing` `personalized-learning` `python` `javascript` `local-first` `study-tool`

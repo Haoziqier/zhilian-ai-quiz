@@ -1,337 +1,593 @@
 'use strict'
 const $ = id => document.getElementById(id)
-const escapeHTML = x => String(x ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
-const e = escapeHTML, uid=()=>crypto.randomUUID(), letters='甲乙丙丁'
-const modes={rules:'规则演示',sample:'示例演示',model:'模型生成'}
-const icons={
- file:'M5 3h9l5 5v13H5z M14 3v6h5M9 13h6M9 17h5',
- upload:'M4 16v4h16v-4 M12 16V4m-6 6 6-6 6 6',
- book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
- check:'M4 12l5 5L20 6',
- folder:'M2 6h7l2 3h11v11H2z',
- arrow:'M4 12h16m-6-6 6 6-6 6',
- star:'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'
+const escapeHTML = x => String(x ?? '').replace(/[&<>"']/g, c => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+} [c]))
+const e = escapeHTML,
+  uid = () => crypto.randomUUID(),
+  letters = '甲乙丙丁'
+const modes = {
+  rules: '规则演示',
+  sample: '示例演示',
+  model: '模型生成'
 }
-function icon(k){return '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[k]+'"/></svg>'}
-const btn=(key,label,cl='',i='')=>'<button class="'+cl+'" data-do="'+key+'" data-id="'+e(i)+'">'+label+'</button>'
-let db, config={}, books=[], draft, active, pos=0, fresh=false, view='home', timer
-function notify(msg){
- $('toast').textContent=msg
- $('toast').hidden=false
- clearTimeout(timer)
- timer=setTimeout(()=>$('toast').hidden=true,5200)
+const icons = {
+  file: 'M5 3h9l5 5v13H5z M14 3v6h5M9 13h6M9 17h5',
+  upload: 'M4 16v4h16v-4 M12 16V4m-6 6 6-6 6 6',
+  book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
+  check: 'M4 12l5 5L20 6',
+  folder: 'M2 6h7l2 3h11v11H2z',
+  arrow: 'M4 12h16m-6-6 6 6-6 6',
+  star: 'M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'
 }
-function modal(title,body){
- $('dialog').innerHTML='<div class="row spread"><h2>'+e(title)+'</h2>'+btn('close','关闭','ghost')+'</div>'+body
- $('dialog').showModal()
- $('dialog').scrollTop=0
+
+function icon(k) {
+  return '<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+    icons[k] + '"/></svg>'
 }
-async function request(path,data){
- const r=await fetch('/api/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})
- const result=await r.json()
- if(!r.ok)throw Error(result.error||'本机服务暂不可用。')
- return result
+const btn = (key, label, cl = '', i = '') => '<button class="' + cl + '" data-do="' + key + '" data-id="' + e(
+  i) + '">' + label + '</button>'
+let db, config = {},
+  books = [],
+  draft, active, pos = 0,
+  fresh = false,
+  view = 'home',
+  timer
+
+function notify(msg) {
+  $('toast').textContent = msg
+  $('toast').hidden = false
+  clearTimeout(timer)
+  timer = setTimeout(() => $('toast').hidden = true, 5200)
 }
-async function load(){
- await new Promise((resolve,reject)=>{
-  const r=indexedDB.open('zhilian-quiz',1)
-  r.onupgradeneeded=()=>r.result.createObjectStore('library')
-  r.onsuccess=()=>{db=r.result;resolve()}
-  r.onerror=()=>reject(r.error)
- })
- books=await new Promise((resolve,reject)=>{
-  const r=db.transaction('library').objectStore('library').get('books')
-  r.onsuccess=()=>resolve(r.result||[])
-  r.onerror=()=>reject(r.error)
- })
+
+function modal(title, body) {
+  $('dialog').innerHTML = '<div class="row spread"><h2>' + e(title) + '</h2>' + btn('close', '关闭', 'ghost') +
+    '</div>' + body
+  $('dialog').showModal()
+  $('dialog').scrollTop = 0
 }
-async function save(){
- if(!db)return notify('浏览器存储不可用，退出前请导出错题。')
- try{
-  await new Promise((resolve,reject)=>{
-   const tx=db.transaction('library','readwrite')
-   tx.objectStore('library').put(books,'books')
-   tx.oncomplete=resolve
-   tx.onabort=reject
+async function request(path, data) {
+  const r = await fetch('/api/' + path, data ? {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(data)
+  } : {})
+  const result = await r.json()
+  if (!r.ok) throw Error(result.error || '本机服务暂不可用。')
+  return result
+}
+async function load() {
+  await new Promise((resolve, reject) => {
+    const r = indexedDB.open('zhilian-quiz', 1)
+    r.onupgradeneeded = () => r.result.createObjectStore('library')
+    r.onsuccess = () => {
+      db = r.result;
+      resolve()
+    }
+    r.onerror = () => reject(r.error)
   })
- }catch{notify('本地存储空间不足，请导出错题后释放空间。')}
+  books = await new Promise((resolve, reject) => {
+    const r = db.transaction('library').objectStore('library').get('books')
+    r.onsuccess = () => resolve(r.result || [])
+    r.onerror = () => reject(r.error)
+  })
 }
-const attempts=(b,q)=>b.events.filter(x=>x.id===q.id)
-function stats(b){
- const rows=b.questions.map(q=>attempts(b,q))
- return {total:b.questions.length,done:rows.filter(a=>a.length).length,
- score:b.questions.reduce((s,q,i)=>s+(rows[i][0]?.pick===q.answer?q.level:0),0),
- max:b.questions.reduce((s,q)=>s+q.level,0)}
+// Persist the complete library in one IndexedDB transaction.
+async function save() {
+  if (!db) return notify('浏览器存储不可用，退出前请导出错题。')
+  try {
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('library', 'readwrite')
+      tx.objectStore('library').put(books, 'books')
+      tx.oncomplete = resolve
+      tx.onabort = reject
+    })
+  } catch {
+    notify('本地存储空间不足，请导出错题后释放空间。')
+  }
 }
-function misses(b){
- return b.questions.flatMap((q,i)=>{
-  const h=attempts(b,q),w=h.filter(x=>x.pick!==q.answer)
-  if(!w.length)return []
-  const last=w.at(-1).pick
-  return [{b,q,i,misses:w.length,pending:h.at(-1).pick!==q.answer,last,first:h[0].pick}]
- })
+const attempts = (b, q) => b.events.filter(x => x.id === q.id)
+// First attempts contribute to the score. Later attempts only affect review status.
+function stats(b) {
+  const rows = b.questions.map(q => attempts(b, q))
+  return {
+    total: b.questions.length,
+    done: rows.filter(a => a.length).length,
+    score: b.questions.reduce((s, q, i) => s + (rows[i][0]?.pick === q.answer ? q.level : 0), 0),
+    max: b.questions.reduce((s, q) => s + q.level, 0)
+  }
 }
-function stage(name,html){
- view=name
- $('main').innerHTML=html
- document.querySelectorAll('nav button').forEach(k=>k.classList.toggle('active',k.dataset.do===(name==='wrong'?'wrong':'home')))
- $('num').textContent=books.flatMap(misses).length
- if(name!=='quiz')window.scrollTo(0,0)
+
+function misses(b) {
+  return b.questions.flatMap((q, i) => {
+    const h = attempts(b, q),
+      w = h.filter(x => x.pick !== q.answer)
+    if (!w.length) return []
+    const last = w.at(-1).pick
+    return [{
+      b,
+      q,
+      i,
+      misses: w.length,
+      pending: h.at(-1).pick !== q.answer,
+      last,
+      first: h[0].pick
+    }]
+  })
 }
-function home(){
- stage('home','<section class="hero"><div><span class="eyebrow">知练　/　个人学习空间</span><h1>把手边的资料，变成练习</h1><p>导入讲义，逐题回看原文。下一轮，专练曾经选错的地方。</p>'+
- btn('demo','体验示例练习 '+icon('arrow'),'mint')+'<small>6 道物理题 · 无需密钥</small></div><img src="/book.svg" alt=""></section>'+
- '<div class="columns"><section class="panel"><div class="row spread"><h2>导入学习资料</h2><span class="muted">每批最多 32 MB</span></div>'+
- '<div id="drop"><div class="symbol">'+icon('upload')+'</div><h3>拖放文件到这里</h3><p>支持 PDF、PPT、PPTX 和 ZIP 压缩包</p><div class="row center">'+btn('files',icon('file')+'选择文件','primary')+btn('folder',icon('folder')+'选择文件夹','outline')+'</div></div>'+
- '<p class="fine">仅导入可信资料。解析在本机进行，调用模型前会请你确认。</p></section>'+
- '<section class="panel"><div class="row spread"><h2>最近练习</h2>'+btn('wrong','查看错题本','link')+'</div>'+
- (books.length?'<div class="history">'+books.map((b,i)=>{
- const t=stats(b)
- return '<div class="entry">'+btn('resume','<b>'+e(b.name)+'</b><small>'+modes[b.mode]+' · 已答 '+t.done+' / '+t.total+' 题　'+t.score+' 分</small>','resume',i)+btn('delete','删除','ghost',i)+'</div>'
- }).join('')+'</div>':'<div class="empty"><div class="symbol">'+icon('book')+'</div><h3>开始第一轮练习</h3><p>答题后，可在这里继续上次进度。</p>'+btn('logs','导入已有错题','link')+'</div>')+'</section></div>')
- const d=$('drop')
- d.ondragover=ev=>{ev.preventDefault();d.classList.add('over')}
- d.ondragleave=()=>d.classList.remove('over')
- d.ondrop=ev=>{ev.preventDefault();d.classList.remove('over');guard(()=>upload([...ev.dataTransfer.files]))}
+
+function stage(name, html) {
+  view = name
+  $('main').innerHTML = html
+  document.querySelectorAll('nav button').forEach(k => k.classList.toggle('active', k.dataset.do === (name ===
+    'wrong' ? 'wrong' : 'home')))
+  $('num').textContent = books.flatMap(misses).length
+  if (name !== 'quiz') window.scrollTo(0, 0)
 }
-function settings(){
- modal('模型与本地数据','<div class="note"><b>'+(config.ready?'模型接口已配置':'当前可用 · 本地演示')+'</b><p>提供方　'+e(config.provider)+'<br>地址主机　'+e(config.host||'未配置')+'<br>模型　'+e(config.model||'未配置')+'<br>密钥　'+(config.keySet?'已设置':'未设置')+'</p></div>'+
- '<h3>接入兼容模型</h3><p>将项目中的 .env.example 复制为 .env，填写以下环境变量后重启。地址需要包含版本前缀，省略 /chat/completions。</p><code>ZHILIAN_BASE_URL<br>ZHILIAN_MODEL<br>ZHILIAN_API_KEY</code>'+
- '<p>本地模型可留空密钥。远程服务限 HTTPS。模型模式会发送候选页片段及复练所需错因，演示模式不会调用模型。</p><p>题库、资料文字和作答记录保存在当前浏览器。可在学习空间逐套删除。请先导出要保留的错题。</p>')
+
+function home() {
+  stage('home',
+    '<section class="hero"><div><span class="eyebrow">知练　/　个人学习空间</span><h1>把手边的资料，变成练习</h1><p>导入讲义，逐题回看原文。下一轮，专练曾经选错的地方。</p>' +
+    btn('demo', '体验示例练习 ' + icon('arrow'), 'mint') +
+    '<small>6 道物理题 · 无需密钥</small></div><img src="/book.svg" alt=""></section>' +
+    '<div class="columns"><section class="panel"><div class="row spread"><h2>导入学习资料</h2><span class="muted">每批最多 32 MB</span></div>' +
+    '<div id="drop"><div class="symbol">' + icon('upload') +
+    '</div><h3>拖放文件到这里</h3><p>支持 PDF、PPT、PPTX 和 ZIP 压缩包</p><div class="row center">' + btn('files', icon(
+      'file') + '选择文件', 'primary') + btn('folder', icon('folder') + '选择文件夹', 'outline') + '</div></div>' +
+    '<p class="fine">仅导入可信资料。解析在本机进行，调用模型前会请你确认。</p></section>' +
+    '<section class="panel"><div class="row spread"><h2>最近练习</h2>' + btn('wrong', '查看错题本', 'link') +
+    '</div>' +
+    (books.length ? '<div class="history">' + books.map((b, i) => {
+        const t = stats(b)
+        return '<div class="entry">' + btn('resume', '<b>' + e(b.name) + '</b><small>' + modes[b.mode] +
+          ' · 已答 ' + t.done + ' / ' + t.total + ' 题　' + t.score + ' 分</small>', 'resume', i) + btn(
+          'delete', '删除', 'ghost', i) + '</div>'
+      }).join('') + '</div>' : '<div class="empty"><div class="symbol">' + icon('book') +
+      '</div><h3>开始第一轮练习</h3><p>答题后，可在这里继续上次进度。</p>' + btn('logs', '导入已有错题', 'link') + '</div>') +
+    '</section></div>')
+  const d = $('drop')
+  d.ondragover = ev => {
+    ev.preventDefault();
+    d.classList.add('over')
+  }
+  d.ondragleave = () => d.classList.remove('over')
+  d.ondrop = ev => {
+    ev.preventDefault();
+    d.classList.remove('over');
+    guard(() => upload([...ev.dataTransfer.files]))
+  }
 }
-async function busy(text,fn){
- $('task').textContent=text;$('busy').showModal()
- try{return await fn()}finally{$('busy').close()}
+
+function settings() {
+  modal('模型与本地数据', '<div class="note"><b>' + (config.ready ? '模型接口已配置' : '当前可用 · 本地演示') + '</b><p>提供方　' + e(
+      config.provider) + '<br>地址主机　' + e(config.host || '未配置') + '<br>模型　' + e(config.model || '未配置') +
+    '<br>密钥　' + (config.keySet ? '已设置' : '未设置') + '</p></div>' +
+    '<h3>接入兼容模型</h3><p>将项目中的 .env.example 复制为 .env，填写以下环境变量后重启。地址需要包含版本前缀，省略 /chat/completions。</p><code>ZHILIAN_BASE_URL<br>ZHILIAN_MODEL<br>ZHILIAN_API_KEY</code>' +
+    '<p>本地模型可留空密钥。远程服务限 HTTPS。模型模式会发送候选页片段及复练所需错因，演示模式不会调用模型。</p><p>题库、资料文字和作答记录保存在当前浏览器。可在学习空间逐套删除。请先导出要保留的错题。</p>'
+    )
 }
-function encode(file){
- return new Promise((resolve,reject)=>{
-  const r=new FileReader()
-  r.onload=()=>resolve({name:file.webkitRelativePath||file.name,data:r.result.split(',')[1]})
-  r.onerror=()=>reject(Error('文件读取失败，请重新选择。'))
-  r.readAsDataURL(file)
- })
+async function busy(text, fn) {
+  $('task').textContent = text;
+  $('busy').showModal()
+  try {
+    return await fn()
+  } finally {
+    $('busy').close()
+  }
 }
-async function upload(files){
- files=files.filter(f=>/\.(pdf|pptx?|zip)$/i.test(f.name)&&!f.name.startsWith('~$'))
- if(!files.length)throw Error('请选择含 PDF、PPT 或 PPTX 的资料。')
- if(files.length>80||files.reduce((s,f)=>s+f.size,0)>32*1024*1024)throw Error('每批最多 80 个文件、合计 32 MB。')
- draft=await busy('正在按页解析资料',async()=>request('parse',{files:await Promise.all(files.map(encode))}))
- draft.name=files.length===1?files[0].name:files[0].name+' 等 '+files.length+' 份资料'
- preview()
+
+function encode(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader()
+    r.onload = () => resolve({
+      name: file.webkitRelativePath || file.name,
+      data: r.result.split(',')[1]
+    })
+    r.onerror = () => reject(Error('文件读取失败，请重新选择。'))
+    r.readAsDataURL(file)
+  })
 }
-function preview(){
- stage('preview',btn('home','‹　学习空间','back')+'<h1>确认出题范围</h1><div class="columns"><section class="panel"><h2>'+e(draft.name)+'</h2><p>'+draft.pages.length+' 页可用文字 · 取消勾选可排除封面或目录</p>'+
- (draft.warnings?.length?'<details><summary>解析提示（'+draft.warnings.length+'）</summary><p>'+draft.warnings.map(e).join('<br>')+'</p></details>':'')+
- '<div class="row">'+btn('all','全选','link')+btn('none','清空选择','link')+'</div><div class="pages">'+draft.pages.map((p,i)=>'<div class="page"><input aria-label="选中第 '+(i+1)+' 项" type="checkbox" checked value="'+i+'">'+btn('previewPage','<b>'+e(p.file)+' · 第 '+p.page+' 页</b><small>'+e(p.text.slice(0,95))+'</small>','resume',i)+'</div>').join('')+'</div></section>'+
- '<section class="panel setup"><h2>练习设置</h2><label>出题方式<select id="mode"><option value="'+(draft.sample?'sample':'rules')+'">'+(draft.sample?'内置示例 · 演示':'按原文填空 · 规则演示')+'</option><option value="model" '+(config.ready?'':'disabled')+'>大模型生成'+(config.ready?'':'（未配置）')+'</option></select></label>'+
- '<label>题目数量<select id="count"><option>6</option><option>3</option>'+(draft.sample?'':'<option>10</option><option>12</option>')+'</select></label><p id="desc"></p>'+btn('generate','生成练习 '+icon('arrow'),'primary full')+btn('settings','模型设置','link full')+'</section></div>')
- $('mode').onchange=()=>{$('desc').textContent=$('mode').value==='model'?'模型根据候选原文出题，生成后请结合原页核对。':draft.sample?'使用自编物理题和对应变式，全部在本机运行。':'从选定页原句中挖空，仅训练原文识别。可用题量取决于文本长度。'}
- $('mode').onchange()
+async function upload(files) {
+  files = files.filter(f => /\.(pdf|pptx?|zip)$/i.test(f.name) && !f.name.startsWith('~$'))
+  if (!files.length) throw Error('请选择含 PDF、PPT 或 PPTX 的资料。')
+  if (files.length > 80 || files.reduce((s, f) => s + f.size, 0) > 32 * 1024 * 1024) throw Error(
+    '每批最多 80 个文件、合计 32 MB。')
+  draft = await busy('正在按页解析资料', async () => request('parse', {
+    files: await Promise.all(files.map(encode))
+  }))
+  draft.name = files.length === 1 ? files[0].name : files[0].name + ' 等 ' + files.length + ' 份资料'
+  preview()
 }
-async function generate(base,mode,count,wrong=[]){
- if(mode==='model'&&!confirm('将向 '+config.host+' 发送所选资料中最多 12 段文字'+(wrong.length?'及错题内容和错因':'')+'。请确认有权使用这些内容。继续吗？'))return
- const mistakes=wrong.map(({q,misses,pending,last})=>({source:q.source,topic:q.topic,q:q.q,quote:q.quote,misses,pending,selected:q.choices[last],reason:q.why[last]}))
- const exclude=wrong.length?base.questions.map(q=>q.q):[]
- const result=await busy(wrong.length?'正在生成专项练习':'正在准备题目',()=>request('generate',{pages:base.pages,mode,count,mistakes,exclude}))
- const b={id:uid(),name:wrong.length?'专项复练 · '+base.name.replace(/^专项复练 · /,''):base.name,review:!!wrong.length,mode,corpus:base.corpus,pages:base.pages,questions:result.questions,events:[],pos:0}
- books.unshift(b);await save();openBook(b,0)
- if(result.warning)notify(result.warning)
+
+function preview() {
+  stage('preview', btn('home', '‹　学习空间', 'back') +
+    '<h1>确认出题范围</h1><div class="columns"><section class="panel"><h2>' + e(draft.name) + '</h2><p>' + draft
+    .pages.length + ' 页可用文字 · 取消勾选可排除封面或目录</p>' +
+    (draft.warnings?.length ? '<details><summary>解析提示（' + draft.warnings.length + '）</summary><p>' + draft
+      .warnings.map(e).join('<br>') + '</p></details>' : '') +
+    '<div class="row">' + btn('all', '全选', 'link') + btn('none', '清空选择', 'link') +
+    '</div><div class="pages">' + draft.pages.map((p, i) => '<div class="page"><input aria-label="选中第 ' + (
+      i + 1) + ' 项" type="checkbox" checked value="' + i + '">' + btn('previewPage', '<b>' + e(p.file) +
+      ' · 第 ' + p.page + ' 页</b><small>' + e(p.text.slice(0, 95)) + '</small>', 'resume', i) + '</div>')
+    .join('') + '</div></section>' +
+    '<section class="panel setup"><h2>练习设置</h2><label>出题方式<select id="mode"><option value="' + (draft
+      .sample ? 'sample' : 'rules') + '">' + (draft.sample ? '内置示例 · 演示' : '按原文填空 · 规则演示') +
+    '</option><option value="model" ' + (config.ready ? '' : 'disabled') + '>大模型生成' + (config.ready ? '' :
+      '（未配置）') + '</option></select></label>' +
+    '<label>题目数量<select id="count"><option>6</option><option>3</option>' + (draft.sample ? '' :
+      '<option>10</option><option>12</option>') + '</select></label><p id="desc"></p>' + btn('generate',
+      '生成练习 ' + icon('arrow'), 'primary full') + btn('settings', '模型设置', 'link full') + '</section></div>')
+  $('mode').onchange = () => {
+    $('desc').textContent = $('mode').value === 'model' ? '模型根据候选原文出题，生成后请结合原页核对。' : draft.sample ?
+      '使用自编物理题和对应变式，全部在本机运行。' : '从选定页原句中挖空，仅训练原文识别。可用题量取决于文本长度。'
+  }
+  $('mode').onchange()
 }
-function openBook(book,n=book.pos,reset=false){
- active=book;pos=n;fresh=reset
- active.pos=n;draw();window.scrollTo(0,0)
+async function generate(base, mode, count, wrong = []) {
+  if (mode === 'model' && !confirm('将向 ' + config.host + ' 发送所选资料中最多 12 段文字' + (wrong.length ? '及错题内容和错因' :
+      '') + '。请确认有权使用这些内容。继续吗？')) return
+  const mistakes = wrong.map(({
+    q,
+    misses,
+    pending,
+    last
+  }) => ({
+    source: q.source,
+    topic: q.topic,
+    q: q.q,
+    quote: q.quote,
+    misses,
+    pending,
+    selected: q.choices[last],
+    reason: q.why[last]
+  }))
+  const exclude = wrong.length ? base.questions.map(q => q.q) : []
+  const result = await busy(wrong.length ? '正在生成专项练习' : '正在准备题目', () => request('generate', {
+    pages: base.pages,
+    mode,
+    count,
+    mistakes,
+    exclude
+  }))
+  const b = {
+    id: uid(),
+    name: wrong.length ? '专项复练 · ' + base.name.replace(/^专项复练 · /, '') : base.name,
+    review: !!wrong.length,
+    mode,
+    corpus: base.corpus,
+    pages: base.pages,
+    questions: result.questions,
+    events: [],
+    pos: 0
+  }
+  books.unshift(b);
+  await save();
+  openBook(b, 0)
+  if (result.warning) notify(result.warning)
 }
-function draw(){
- const b=active,q=b.questions[pos],s=stats(b),src=b.pages.find(p=>p.id===q.source)
- const last=fresh?null:attempts(b,q).at(-1)
- const ok=last?.pick===q.answer
- const sections=[...new Set(b.questions.map(v=>v.topic))]
- stage('quiz','<div class="heading">'+btn('home','‹　学习空间','back')+'<b>'+e(b.name)+'</b><span class="pill">'+modes[b.mode]+'</span></div>'+
- '<div class="progress"><b>已答 '+s.done+' / '+s.total+' 题</b><progress value="'+s.done+'" max="'+s.total+'"></progress><b>首答得分 '+s.score+' / '+s.max+' 分</b></div>'+
- '<div class="quiz"><aside class="panel"><h3>知识点目录</h3>'+sections.map(t=>{
- const group=b.questions.filter(a=>a.topic===t)
- return '<div class="topic"><b>'+e(t)+'</b><div class="row">'+group.map(a=>{
- const h=attempts(b,a).at(-1),i=b.questions.indexOf(a)
- return btn('goto',String(i+1).padStart(2,'0')+(h?(h.pick===a.answer?' ✓':' ×'):''),'index '+(i===pos?'at':h?(h.pick===a.answer?'ok':'bad'):''),i)
- }).join('')+'</div></div>'
- }).join('')+'</aside><section class="panel paper"><div class="row spread"><b>第 '+(pos+1)+' / '+s.total+' 题</b><div class="row">'+
- btn('basis','重点 '+'★'.repeat(q.stars),'stars')+btn('basis','难度 '+q.level+' / 5　'+q.level+' 分','level')+'</div></div>'+
- '<p class="tag">'+e(q.topic)+'</p><h2>'+e(q.q)+'</h2><div id="options">'+q.choices.map((c,i)=>{
- const state=!last?'':i===q.answer?'yes':i===last.pick?'no':''
- return '<button class="choice '+state+'" data-do="pick" data-id="'+i+'" '+(last?'disabled':'')+'><strong>'+letters[i]+'</strong><span>'+e(c)+'</span><b>'+(state==='yes'?'✓':state==='no'?'×':'')+'</b></button>'
- }).join('')+'</div>'+
- (last?'<div class="feedback '+(ok?'yes':'no')+'"><b>'+(ok?'回答正确':'正确答案为'+letters[q.answer]+'，已记入错题本')+'</b><p>'+e(q.why[last.pick])+'</p>'+(!ok?'<p>'+e(q.why[q.answer])+'</p>':'')+
- '<details><summary>查看逐项解析</summary>'+q.why.map((w,i)=>'<p><b>'+letters[i]+'　'+e(q.choices[i])+'</b><br>'+e(w)+'</p>').join('')+'</details></div>':'')+
- '<div class="ref">'+btn('source',icon('book')+'查看原文','link')+'<span>'+e(src.file)+' · 第 '+src.page+' 页</span></div><div class="row spread actions"><div class="row">'+
- (pos>0?btn('goto','上一题','outline',pos-1):'')+(last?btn('retry','重答本题','ghost'):btn('skip','稍后再答','ghost'))+'</div>'+
- btn('next',pos===s.total-1?(s.done===s.total?'查看结果':'查找未答题'):'下一题 '+icon('arrow'),'primary')+'</div>'+
- '<div class="hint">按 1 至 4 选择，回车继续　·　'+btn('done','学习小结','link')+'</div></section></div>')
+
+function openBook(book, n = book.pos, reset = false) {
+  active = book;
+  pos = n;
+  fresh = reset
+  active.pos = n;
+  draw();
+  window.scrollTo(0, 0);
+  const selected = document.querySelector('aside .at');
+  if (selected) selected.scrollIntoView({
+    block: 'nearest',
+    inline: 'nearest'
+  })
 }
-async function pick(i){
- const q=active.questions[pos]
- if(!fresh&&attempts(active,q).length)return
- active.events.push({uid:uid(),id:q.id,pick:i,time:Date.now()})
- fresh=false;draw()
- document.querySelector('.feedback').scrollIntoView({block:'nearest'})
- await save()
+
+function draw() {
+  const b = active,
+    q = b.questions[pos],
+    s = stats(b),
+    src = b.pages.find(p => p.id === q.source)
+  const last = fresh ? null : attempts(b, q).at(-1)
+  const ok = last?.pick === q.answer
+  const sections = [...new Set(b.questions.map(v => v.topic))]
+  stage('quiz', '<div class="heading">' + btn('home', '‹　学习空间', 'back') + '<b>' + e(b.name) +
+    '</b><span class="pill">' + modes[b.mode] + '</span></div>' +
+    '<div class="progress"><b>已答 ' + s.done + ' / ' + s.total + ' 题</b><progress value="' + s.done +
+    '" max="' + s.total + '"></progress><b>首答得分 ' + s.score + ' / ' + s.max + ' 分</b></div>' +
+    '<div class="quiz"><aside class="panel"><h3>知识点目录</h3>' + sections.map(t => {
+      const group = b.questions.filter(a => a.topic === t)
+      return '<div class="topic"><b>' + e(t) + '</b><div class="row">' + group.map(a => {
+        const h = attempts(b, a).at(-1),
+          i = b.questions.indexOf(a)
+        return btn('goto', String(i + 1).padStart(2, '0') + (h ? (h.pick === a.answer ? ' ✓' : ' ×') :
+          ''), 'index ' + (i === pos ? 'at' : h ? (h.pick === a.answer ? 'ok' : 'bad') : ''), i)
+      }).join('') + '</div></div>'
+    }).join('') + '</aside><section class="panel paper"><div class="row spread"><b>第 ' + (pos + 1) + ' / ' +
+    s.total + ' 题</b><div class="row">' +
+    btn('basis', '重点 ' + '★'.repeat(q.stars), 'stars') + btn('basis', '难度 ' + q.level + ' / 5　' + q.level +
+      ' 分', 'level') + '</div></div>' +
+    '<p class="tag">' + e(q.topic) + '</p><h2>' + e(q.q) + '</h2><div id="options">' + q.choices.map((c,
+      i) => {
+        const state = !last ? '' : i === q.answer ? 'yes' : i === last.pick ? 'no' : ''
+        return '<button class="choice ' + state + '" data-do="pick" data-id="' + i + '" ' + (last ?
+          'disabled' : '') + '><strong>' + letters[i] + '</strong><span>' + e(c) + '</span><b>' + (
+          state === 'yes' ? '✓' : state === 'no' ? '×' : '') + '</b></button>'
+      }).join('') + '</div>' +
+    (last ? '<div class="feedback ' + (ok ? 'yes' : 'no') + '"><b>' + (ok ? '回答正确' : '正确答案为' + letters[q
+        .answer] + '，已记入错题本') + '</b><p>' + e(q.why[last.pick]) + '</p>' + (!ok ? '<p>' + e(q.why[q
+        .answer]) + '</p>' : '') +
+      '<details><summary>查看逐项解析</summary>' + q.why.map((w, i) => '<p><b>' + letters[i] + '　' + e(q.choices[
+        i]) + '</b><br>' + e(w) + '</p>').join('') + '</details></div>' : '') +
+    '<div class="ref">' + btn('source', icon('book') + '查看原文', 'link') + '<span>' + e(src.file) + ' · 第 ' +
+    src.page + ' 页</span></div><div class="row spread actions"><div class="row">' +
+    (pos > 0 ? btn('goto', '上一题', 'outline', pos - 1) : '') + (last ? btn('retry', '重答本题', 'ghost') : btn(
+      'skip', '稍后再答', 'ghost')) + '</div>' +
+    btn('next', pos === s.total - 1 ? (s.done === s.total ? '查看结果' : '查找未答题') : '下一题 ' + icon('arrow'),
+      'primary') + '</div>' +
+    '<div class="hint">按 1 至 4 选择，回车继续　·　' + btn('done', '学习小结', 'link') + '</div></section></div>')
 }
-function move(skip){
- if(!skip&&pos<active.questions.length-1)return openBook(active,pos+1)
- for(let j=1;j<active.questions.length;j++){
-  const k=(pos+j)%active.questions.length
-  if(!attempts(active,active.questions[k]).length)return openBook(active,k)
- }
- summary()
+async function pick(i) {
+  const q = active.questions[pos]
+  if (!fresh && attempts(active, q).length) return
+  active.events.push({
+    uid: uid(),
+    id: q.id,
+    pick: i,
+    time: Date.now()
+  })
+  fresh = false;
+  draw()
+  document.querySelector('.feedback').scrollIntoView({
+    block: 'nearest'
+  })
+  await save()
 }
-function summary(){
- const a=stats(active),w=misses(active)
- modal('学习小结','<p>已答 '+a.done+' / '+a.total+' 题　·　首答得分 '+a.score+' / '+a.max+' 分</p><p>历史错题 '+w.length+' 道，其中 '+w.filter(r=>r.pending).length+' 道待重答。首答分保留不变。</p><div class="row">'+btn('home','学习空间','outline')+btn('wrong','错题本','primary')+'</div>')
+// Sequential navigation, then wrap to the first unseen question.
+function move(skip) {
+  if (!skip && pos < active.questions.length - 1) return openBook(active, pos + 1)
+  for (let j = 1; j < active.questions.length; j++) {
+    const k = (pos + j) % active.questions.length
+    if (!attempts(active, active.questions[k]).length) return openBook(active, k)
+  }
+  summary()
 }
-function source(p,quote){
- const at=quote?p.text.indexOf(quote):-1
- const txt=at<0?e(p.text):e(p.text.slice(0,at))+'<mark>'+e(quote)+'</mark>'+e(p.text.slice(at+quote.length))
- modal('资料原文','<p>'+e(p.file)+' · 第 '+p.page+' 页</p><div class="source">'+txt+'</div>')
- $('dialog').querySelector('mark')?.scrollIntoView({block:'center'})
+
+function summary() {
+  const a = stats(active),
+    w = misses(active)
+  modal('学习小结', '<p>已答 ' + a.done + ' / ' + a.total + ' 题　·　首答得分 ' + a.score + ' / ' + a.max +
+    ' 分</p><p>历史错题 ' + w.length + ' 道，其中 ' + w.filter(r => r.pending).length +
+    ' 道待重答。首答分保留不变。</p><div class="row">' + btn('home', '学习空间', 'outline') + btn('wrong', '错题本',
+    'primary') + '</div>')
 }
-function basis(){
- const q=active.questions[pos]
- modal('评分依据','<p class="stars">重点 '+'★'.repeat(q.stars)+'</p><p>按来源页可识别的独立习题估算。一星起，每条加一星，最多五星。相同题干合并，最多列四条。</p>'+
- (q.evidence.length?q.evidence.map(s=>'<p class="note">'+e(s)+'</p>').join(''):'<p>此页未识别到独立习题。</p>')+
- '<h3>预计难度 '+q.level+' / 5</h3><p>基础 1 分'+(q.factors.length?'，另计'+q.factors.map(e).join('、')+'，每项 1 分':'，直接识别原文或概念')+'。</p>')
+
+function source(p, quote) {
+  const at = quote ? p.text.indexOf(quote) : -1
+  const txt = at < 0 ? e(p.text) : e(p.text.slice(0, at)) + '<mark>' + e(quote) + '</mark>' + e(p.text.slice(
+    at + quote.length))
+  modal('资料原文', '<p>' + e(p.file) + ' · 第 ' + p.page + ' 页</p><div class="source">' + txt + '</div>')
+  $('dialog').querySelector('mark')?.scrollIntoView({
+    block: 'center'
+  })
 }
-function wrong(){
- const groups=books.map((b,i)=>{
- const w=misses(b)
- if(!w.length)return ''
- return '<section class="panel mistakes"><div class="row spread"><h2>'+e(b.name)+'</h2>'+btn('review','生成专项复练 '+icon('arrow'),'primary',i)+'</div><p>'+modes[b.mode]+'　·　'+w.length+' 道错题　·　'+w.filter(x=>x.pending).length+' 道待复练</p>'+
- w.map(x=>'<article><span class="pill">'+(x.pending?'待复练':'已改对')+'</span>　'+e(x.q.topic)+' · 错 '+x.misses+' 次<h3>'+e(x.q.q)+'</h3><p>首答 '+letters[x.first]+'　最近错选 '+letters[x.last]+'　正确答案 '+letters[x.q.answer]+'</p>'+
- '<details><summary>回顾错因和作答历史</summary><p>'+e(x.q.why[x.last])+'</p><p>'+e(x.q.why[x.q.answer])+'</p>'+
- attempts(b,x.q).map(a=>'<small>'+e(new Date(a.time).toLocaleString())+'　'+letters[a.pick]+(a.pick===x.q.answer?' ✓':' ×')+'</small>').join('')+'</details><div class="row">'+btn('redo','重答这题','outline',i+'-'+x.i)+btn('origin','查看原文','link',i+'-'+x.i)+'</div></article>').join('')+'</section>'
- }).join('')
- stage('wrong','<div class="row spread title"><h1>错题本</h1><div class="row">'+btn('logs','导入记录','outline')+(groups?btn('export','导出错题','primary'):'')+'</div></div>'+
- (groups||'<div class="empty panel"><h2>还没有错题</h2><p>答错的题目和解析会保存在这里。</p>'+btn('home','开始练习','primary')+'</div>'))
+
+function basis() {
+  const q = active.questions[pos]
+  modal('评分依据', '<p class="stars">重点 ' + '★'.repeat(q.stars) +
+    '</p><p>按来源页可识别的独立习题估算。一星起，每条加一星，最多五星。相同题干合并，最多列四条。</p>' +
+    (q.evidence.length ? q.evidence.map(s => '<p class="note">' + e(s) + '</p>').join('') :
+      '<p>此页未识别到独立习题。</p>') +
+    '<h3>预计难度 ' + q.level + ' / 5</h3><p>基础 1 分' + (q.factors.length ? '，另计' + q.factors.map(e).join('、') +
+      '，每项 1 分' : '，直接识别原文或概念') + '。</p>')
 }
-function exportLog(){
- const bundles=books.filter(b=>misses(b).length).map(b=>{
- const questions=misses(b).map(x=>x.q)
- return {...b,pos:0,questions,pages:b.pages.filter(p=>questions.some(q=>q.source===p.id)),
- events:b.events.filter(v=>questions.some(q=>q.id===v.id))}
- })
- if(!bundles.length)return notify('暂无错题。')
- if(!confirm('错题文件包含题目、作答和相关页面的文字，请妥善保管。继续导出吗？'))return
- const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([JSON.stringify({version:'zhilian/1',bundles})],{type:'application/json'}))
- a.download='知练错题-'+Date.now()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+
+function wrong() {
+  const groups = books.map((b, i) => {
+    const w = misses(b)
+    if (!w.length) return ''
+    return '<section class="panel mistakes"><div class="row spread"><h2>' + e(b.name) + '</h2>' + btn(
+        'review', '生成专项复练 ' + icon('arrow'), 'primary', i) + '</div><p>' + modes[b.mode] + '　·　' + w
+      .length + ' 道错题　·　' + w.filter(x => x.pending).length + ' 道待复练</p>' +
+      w.map(x => '<article><span class="pill">' + (x.pending ? '待复练' : '已改对') + '</span>　' + e(x.q
+        .topic) + ' · 错 ' + x.misses + ' 次<h3>' + e(x.q.q) + '</h3><p>首答 ' + letters[x.first] + '　最近错选 ' +
+        letters[x.last] + '　正确答案 ' + letters[x.q.answer] + '</p>' +
+        '<details><summary>回顾错因和作答历史</summary><p>' + e(x.q.why[x.last]) + '</p><p>' + e(x.q.why[x.q
+          .answer]) + '</p>' +
+        attempts(b, x.q).map(a => '<small>' + e(new Date(a.time).toLocaleString()) + '　' + letters[a
+          .pick] + (a.pick === x.q.answer ? ' ✓' : ' ×') + '</small>').join('') +
+        '</details><div class="row">' + btn('redo', '重答这题', 'outline', i + '-' + x.i) + btn('origin',
+          '查看原文', 'link', i + '-' + x.i) + '</div></article>').join('') + '</section>'
+  }).join('')
+  stage('wrong', '<div class="row spread title"><h1>错题本</h1><div class="row">' + btn('logs', '导入记录',
+      'outline') + (groups ? btn('export', '导出错题', 'primary') : '') + '</div></div>' +
+    (groups || '<div class="empty panel"><h2>还没有错题</h2><p>答错的题目和解析会保存在这里。</p>' + btn('home', '开始练习',
+      'primary') + '</div>'))
 }
-function check(b){
- const str=v=>typeof v==='string'&&v.trim().length
- const idx=x=>Number.isInteger(x)&&x>=0&&x<4
- if(!(str(b.id)&&str(b.name)&&str(b.corpus)&&Object.hasOwn(modes,b.mode)&&
- Array.isArray(b.questions)&&b.questions.length>0&&b.questions.length<=12&&Array.isArray(b.pages)&&
- b.pages.every(p=>str(p.file)&&str(p.id)&&str(p.chapter)&&Number.isInteger(p.page)&&p.page>0&&str(p.text))&&
- b.questions.every(q=>str(q.id)&&str(q.q)&&str(q.topic)&&str(q.quote)&&idx(q.answer)&&
- [q.choices,q.why].every(x=>Array.isArray(x)&&x.length===4&&x.every(str)&&new Set(x).size===4)&&
- [q.level,q.stars].every(x=>Number.isInteger(x)&&x>=1&&x<=5)&&[q.evidence,q.factors].every(x=>Array.isArray(x)&&x.every(str))&&
- b.pages.some(p=>p.id===q.source&&p.text.includes(q.quote)))&&
- Array.isArray(b.events)&&b.events.every(a=>str(a.uid)&&idx(a.pick)&&Number.isSafeInteger(a.time)&&b.questions.some(q=>q.id===a.id))))
- throw Error('错题记录结构不完整，无法导入。')
+
+function exportLog() {
+  const bundles = books.filter(b => misses(b).length).map(b => {
+    const questions = misses(b).map(x => x.q)
+    return {
+      ...b,
+      pos: 0,
+      questions,
+      pages: b.pages.filter(p => questions.some(q => q.source === p.id)),
+      events: b.events.filter(v => questions.some(q => q.id === v.id))
+    }
+  })
+  if (!bundles.length) return notify('暂无错题。')
+  if (!confirm('错题文件包含题目、作答和相关页面的文字，请妥善保管。继续导出吗？')) return
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({
+    version: 'zhilian/1',
+    bundles
+  })], {
+    type: 'application/json'
+  }))
+  a.download = '知练错题-' + Date.now() + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000)
 }
-async function importLogs(files){
- const next=structuredClone(books)
- let count=0
- for(const f of files){
- if(f.size>32*1024**2)throw Error('错题文件过大。')
- const data=JSON.parse(await f.text())
- if(data.version!=='zhilian/1'||!Array.isArray(data.bundles))throw Error('请导入独立软件导出的 JSON 记录。')
- for(const b of data.bundles){
- check(b)
- let old=next.find(x=>x.id===b.id)
- if(!old){old={...b,questions:[],pages:[],events:[],pos:0};next.push(old)}
- if(old.corpus!==b.corpus||old.mode!==b.mode)throw Error('课程版本冲突。')
- for(const [name,field] of [['pages','id'],['questions','id'],['events','uid']]){
- const seen=new Map(old[name].map(a=>[a[field],a]))
- for(const v of b[name]){
- const same=seen.get(v[field])
- if(same&&JSON.stringify(v)!==JSON.stringify(same))throw Error('相同编号对应不同内容，请核对记录。')
- if(!same){old[name].push(v);seen.set(v[field],v);if(name==='events')count++}
- }
- }
- old.events.sort((a,b)=>a.time-b.time)
- check(old)
- }
- }
- books=next;await save();wrong();notify('已合并 '+count+' 次新作答')
+// Treat imported records as untrusted. Merge only after validating the full batch.
+function check(b) {
+  const str = v => typeof v === 'string' && v.trim().length
+  const idx = x => Number.isInteger(x) && x >= 0 && x < 4
+  if (!(str(b.id) && str(b.name) && str(b.corpus) && Object.hasOwn(modes, b.mode) &&
+      Array.isArray(b.questions) && b.questions.length > 0 && b.questions.length <= 12 && Array.isArray(b
+        .pages) &&
+      b.pages.every(p => str(p.file) && str(p.id) && str(p.chapter) && Number.isInteger(p.page) && p.page >
+        0 && str(p.text)) &&
+      b.questions.every(q => str(q.id) && str(q.q) && str(q.topic) && str(q.quote) && idx(q.answer) && [q
+          .choices, q.why
+        ].every(x => Array.isArray(x) && x.length === 4 && x.every(str) && new Set(x).size === 4) && [q.level,
+          q.stars
+        ].every(x => Number.isInteger(x) && x >= 1 && x <= 5) && [q.evidence, q.factors].every(x => Array
+          .isArray(x) && x.every(str)) &&
+        b.pages.some(p => p.id === q.source && p.text.includes(q.quote))) &&
+      Array.isArray(b.events) && b.events.every(a => str(a.uid) && idx(a.pick) && Number.isSafeInteger(a
+        .time) && b.questions.some(q => q.id === a.id))))
+    throw Error('错题记录结构不完整，无法导入。')
 }
-async function guard(fn){
- try{await fn()}catch(err){notify(err instanceof SyntaxError?'文件或响应格式错误，请检查 JSON。':err.message||'操作失败，请重新尝试。')}
+async function importLogs(files) {
+  const next = structuredClone(books)
+  let count = 0
+  for (const f of files) {
+    if (f.size > 32 * 1024 ** 2) throw Error('错题文件过大。')
+    const data = JSON.parse(await f.text())
+    if (data.version !== 'zhilian/1' || !Array.isArray(data.bundles)) throw Error('请导入独立软件导出的 JSON 记录。')
+    for (const b of data.bundles) {
+      check(b)
+      let old = next.find(x => x.id === b.id)
+      if (!old) {
+        old = {
+          ...b,
+          questions: [],
+          pages: [],
+          events: [],
+          pos: 0
+        };
+        next.push(old)
+      }
+      if (old.corpus !== b.corpus || old.mode !== b.mode) throw Error('课程版本冲突。')
+      for (const [name, field] of [
+          ['pages', 'id'],
+          ['questions', 'id'],
+          ['events', 'uid']
+        ]) {
+        const seen = new Map(old[name].map(a => [a[field], a]))
+        for (const v of b[name]) {
+          const same = seen.get(v[field])
+          if (same && JSON.stringify(v) !== JSON.stringify(same)) throw Error('相同编号对应不同内容，请核对记录。')
+          if (!same) {
+            old[name].push(v);
+            seen.set(v[field], v);
+            if (name === 'events') count++
+          }
+        }
+      }
+      old.events.sort((a, b) => a.time - b.time)
+      check(old)
+    }
+  }
+  books = next;
+  await save();
+  wrong();
+  notify('已合并 ' + count + ' 次新作答')
 }
-async function handle(k,v){
- const i=Number(v)
- if(['home','wrong','close'].includes(k))$('dialog').close()
- if(k==='close')return
- if(['files','folder','logs'].includes(k))return $(k).click()
- if(k==='home')return home()
- if(k==='wrong')return wrong()
- if(k==='settings')return settings()
- if(k==='demo'){
-  draft=await request('sample');draft.name='量子物理入门';draft.sample=true
-  return preview()
- }
- if(k==='generate'){
-  const pages=[...document.querySelectorAll('.page input:checked')].map(x=>draft.pages[x.value])
-  if(!pages.length)return notify('至少选择一页。')
-  return generate({...draft,pages},$('mode').value,Number($('count').value))
- }
- if(k==='previewPage')return source(draft.pages[i])
- if(k==='all'||k==='none')return document.querySelectorAll('.page input').forEach(x=>x.checked=k==='all')
- if(k==='delete'&&confirm('删除这套练习、关联的原文和作答记录吗？')){
-  books.splice(i,1);await save();return home()
- }
- if(k==='resume')return openBook(books[i])
- if(k==='goto')return openBook(active,i)
- if(k==='pick')return pick(i)
- if(k==='skip'||k==='next')return move(k==='skip')
- if(k==='basis')return basis()
- if(k==='retry')return openBook(active,pos,true)
- if(k==='done')return summary()
- if(k==='source'){
-  const q=active.questions[pos]
-  return source(active.pages.find(p=>p.id===q.source),q.quote)
- }
- if(k==='redo'||k==='origin'){
-  const [j,n]=v.split('-').map(Number),b=books[j],a=b.questions[n]
-  return k==='redo'?openBook(b,n,true):source(b.pages.find(p=>p.id===a.source),a.quote)
- }
- if(k==='export')return exportLog()
- if(k==='review'){
-  const b=books[i],items=misses(b)
-  const mode=b.mode==='sample'&&b.review?'rules':b.mode
-  return generate(b,mode,items.length,items)
- }
+async function guard(fn) {
+  try {
+    await fn()
+  } catch (err) {
+    notify(err instanceof SyntaxError ? '文件或响应格式错误，请检查 JSON。' : err.message || '操作失败，请重新尝试。')
+  }
 }
-document.addEventListener('click',ev=>{
- const b=ev.target.closest('button[data-do]')
- if(b&&!b.disabled)guard(()=>handle(b.dataset.do,b.dataset.id))
+async function handle(k, v) {
+  const i = Number(v)
+  if (['home', 'wrong', 'close'].includes(k)) $('dialog').close()
+  if (k === 'close') return
+  if (['files', 'folder', 'logs'].includes(k)) return $(k).click()
+  if (k === 'home') return home()
+  if (k === 'wrong') return wrong()
+  if (k === 'settings') return settings()
+  if (k === 'demo') {
+    draft = await request('sample');
+    draft.name = '量子物理入门';
+    draft.sample = true
+    return preview()
+  }
+  if (k === 'generate') {
+    const pages = [...document.querySelectorAll('.page input:checked')].map(x => draft.pages[x.value])
+    if (!pages.length) return notify('至少选择一页。')
+    return generate({
+      ...draft,
+      pages
+    }, $('mode').value, Number($('count').value))
+  }
+  if (k === 'previewPage') return source(draft.pages[i])
+  if (k === 'all' || k === 'none') return document.querySelectorAll('.page input').forEach(x => x.checked =
+    k === 'all')
+  if (k === 'delete' && confirm('删除这套练习、关联的原文和作答记录吗？')) {
+    books.splice(i, 1);
+    await save();
+    return home()
+  }
+  if (k === 'resume') return openBook(books[i])
+  if (k === 'goto') return openBook(active, i)
+  if (k === 'pick') return pick(i)
+  if (k === 'skip' || k === 'next') return move(k === 'skip')
+  if (k === 'basis') return basis()
+  if (k === 'retry') return openBook(active, pos, true)
+  if (k === 'done') return summary()
+  if (k === 'source') {
+    const q = active.questions[pos]
+    return source(active.pages.find(p => p.id === q.source), q.quote)
+  }
+  if (k === 'redo' || k === 'origin') {
+    const [j, n] = v.split('-').map(Number), b = books[j], a = b.questions[n]
+    return k === 'redo' ? openBook(b, n, true) : source(b.pages.find(p => p.id === a.source), a.quote)
+  }
+  if (k === 'export') return exportLog()
+  if (k === 'review') {
+    const b = books[i],
+      items = misses(b)
+    const mode = b.mode === 'sample' && b.review ? 'rules' : b.mode
+    return generate(b, mode, items.length, items)
+  }
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-do]')
+  if (b && !b.disabled) guard(() => handle(b.dataset.do, b.dataset.id))
 })
-for(const id of ['files','folder','logs']){
- $(id).onchange=ev=>{
- const files=[...ev.target.files];ev.target.value=''
- if(files.length)guard(()=>id==='logs'?importLogs(files):upload(files))
- }
+for (const id of ['files', 'folder', 'logs']) {
+  $(id).onchange = ev => {
+    const files = [...ev.target.files];
+    ev.target.value = ''
+    if (files.length) guard(() => id === 'logs' ? importLogs(files) : upload(files))
+  }
 }
-$('busy').oncancel=ev=>ev.preventDefault()
-window.addEventListener('keydown',ev=>{
- if(view!=='quiz'||ev.repeat||ev.altKey||ev.ctrlKey||ev.metaKey||document.querySelector('dialog[open]'))return
- if(/^[1-4]$/.test(ev.key))guard(()=>pick(Number(ev.key)-1))
- if(ev.key==='Enter'&&document.activeElement.tagName!=='BUTTON'){
-  ev.preventDefault();move(false)
- }
+$('busy').oncancel = ev => ev.preventDefault()
+window.addEventListener('keydown', ev => {
+  if (view !== 'quiz' || ev.repeat || ev.altKey || ev.ctrlKey || ev.metaKey || document.querySelector(
+      'dialog[open]')) return
+  if (/^[1-4]$/.test(ev.key)) guard(() => pick(Number(ev.key) - 1))
+  if (ev.key === 'Enter' && document.activeElement.tagName !== 'BUTTON') {
+    ev.preventDefault();
+    move(false)
+  }
 })
-async function init(){
- try{await load()}catch{notify('无法打开本地数据库，当前练习仅在此窗口内有效。')}
- home()
- config=await request('status')
- $('state').textContent=config.ready?'模型已配置':'本地演示'
+async function init() {
+  try {
+    await load()
+  } catch {
+    notify('无法打开本地数据库，当前练习仅在此窗口内有效。')
+  }
+  home()
+  config = await request('status')
+  $('state').textContent = config.ready ? '模型已配置' : '本地演示'
 }
 guard(init)
-
