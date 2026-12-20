@@ -97,7 +97,8 @@ def legacy(data):
         if os.name == 'nt':
             script = ROOT / 'skills/study-practice/scripts/convert.ps1'
             for prog in ('PowerPoint.Application', 'kwpp.Application'):
-                commands.append(['powershell.exe', '-NoProfile', '-NonInteractive',
+                commands.append([shutil.which('pwsh') or 'powershell.exe', '-NoProfile', '-NonInteractive',
+                                 '-ExecutionPolicy', 'RemoteSigned',
                                  '-File', str(script), str(src), str(out), prog])
         for cmd in commands:
             try:
@@ -177,4 +178,3 @@ def parse(files):
     if not pages:
         raise ValueError('找不到可用文字。请检查 ZIP 内容或先对扫描页做文字识别。')
     return dict(pages=pages, warnings=warnings, corpus=digest(''.join(sorted(seen)).encode()))
-
