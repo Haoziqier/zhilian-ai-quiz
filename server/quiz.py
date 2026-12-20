@@ -55,9 +55,18 @@ def validate(raw, sources, seen):
 
 def rule_items(p, focus):
     lines = [x.strip() for x in re.split(r'(?<=[。！？；])|\n', p['text']) if len(x.strip()) >= 8]
-    if focus and focus.get('quote') in lines:
-        lines.remove(focus['quote'])
-        lines.insert(0, focus['quote'])
+    if not focus:
+        sentences = [s for s in lines if len(s) >= 12 and s != p['chapter']
+                     and not re.match(r'^(第.{1,6}[讲章]|chapter\s)', s, re.I)]
+        lines = sentences or lines
+    if focus:
+        quote = focus.get('quote', '').strip()
+        if len(quote) >= 8 and quote in p['text']:
+            lines = [quote] + [s for s in lines if s != quote and (s in quote or quote in s)]
+        else:
+            lines = [s for s in lines if quote and quote in s]
+        if not lines:
+            return
     if not lines and len(p['text'].strip()) >= 8:
         lines = [p['text'].strip()]
     for shift in range(5):
@@ -108,9 +117,10 @@ def generate(data):
         if focus:
             result.sort(key=lambda a: primary.index(a['source']))
     elif mode == 'rules':
-        generators = [rule_items(p, next((m for m in focus if m['source']==p['id']), None))
-                      for p in chosen]
-        for _ in range(count):
+        generators = ([rule_items(by_id[m['source']], m) for m in focus] if focus
+                      else [rule_items(p, None) for p in chosen])
+        # A weak source cannot be replaced by a second item on a different topic.
+        for _ in range(1 if focus else count):
             for it in generators:
                 if len(result) >= count:
                     break
@@ -121,23 +131,30 @@ def generate(data):
                         break
     elif mode == 'model':
         context = []
-        for p in chosen[:12]:
-            match = next((m for m in focus if m['source'] == p['id']), {})
+        targets = [(by_id[m['source']], m) for m in focus] if focus else [(p, {}) for p in chosen[:12]]
+        for p, match in targets:
             offset = max(0, p['text'].find(match.get('quote','')) - 300)
             context.append(dict(id=p['id'], text=p['text'][offset:offset+1600]))
-        sent = {p['id']: p for p in context}
-        errors = [{k:str(m.get(k,''))[:300] for k in ('source','topic','q','selected','reason')} for m in focus]
+        errors = [{k:str(m.get(k,''))[:300] for k in ('source','topic','q','quote','selected','reason')} for m in focus]
         items = llm.generate(context, count, errors)
         if not isinstance(items, list):
             raise ValueError('模型题库格式异常，请重试。')
+        remaining = set(range(len(context)))
         for raw in items[:36]:
             obj = validate(raw, by_id, seen)
-            if obj and obj['source'] in sent and obj['quote'] in sent[obj['source']]['text']:
-                result.append(obj)
+            if obj:
+                for i, p in enumerate(context):
+                    if obj['source'] != p['id'] or obj['quote'] not in p['text']:
+                        continue
+                    if focus and (i not in remaining or obj['topic'] != focus[i]['topic'][:300]):
+                        continue
+                    remaining.discard(i)
+                    result.append(obj)
+                    break
     else:
         raise ValueError('请选择出题方式。')
     if not result:
         raise ValueError('没有通过检查的新题。请核对原文长度、答案、重复题与页码，或切换出题模式。')
-    return dict(questions=result[:count], warning='符合校验条件的题目少于请求数量，已保留有效题。'
+    return dict(questions=result[:count], warning=f'本轮生成 {len(result)} 题。其余题目重复或缺少有效原文，可换用其他出题方式。'
                 if len(result) < count else '')
 

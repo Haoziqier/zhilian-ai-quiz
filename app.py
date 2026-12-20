@@ -6,7 +6,7 @@ import threading
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from server import llm, quiz, parse
+from server import llm, local
 
 STATIC = Path(__file__).parent / 'static'
 MAX_REQUEST = 46 * 1024**2
@@ -39,10 +39,11 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.allowed():
             return self.reply({'error': '仅限本机访问。'}, code=403)
-        if self.path == '/api/status':
-            return self.reply(llm.status())
-        if self.path == '/api/sample':
-            return self.reply({k:v for k,v in quiz.SAMPLE.items() if k != 'questions'})
+        if self.path in ('/api/status', '/api/sample', '/api/library'):
+            try:
+                return self.reply(local.dispatch(self.path[5:]))
+            except ValueError as exc:
+                return self.reply({'error': str(exc)}, code=400)
         name = 'index.html' if self.path == '/' else self.path[1:]
         if name not in ('index.html', 'app.js', 'styles.css', 'book.svg', 'mark.svg'):
             return self.reply({'error':'文件不存在。'}, code=404)
@@ -54,13 +55,11 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({'error':'请从本机页面操作。'}, code=403)
         try:
             size = int(self.headers.get('Content-Length', 0))
-            if not 0 < size <= MAX_REQUEST:
+            if not 0 < size <= (128 * 1024**2 if self.path == '/api/save' else MAX_REQUEST):
                 return self.reply({'error':'请将文件总量控制在 32 MB 以内。'}, code=413)
             data = json.loads(self.rfile.read(size))
-            if self.path == '/api/parse':
-                output = parse.parse(data['files'])
-            elif self.path == '/api/generate':
-                output = quiz.generate(data)
+            if self.path in ('/api/parse', '/api/generate', '/api/save', '/api/configure'):
+                output = local.dispatch(self.path[5:], data)
             else:
                 return self.reply({'error':'未知操作。'}, code=404)
         except ValueError as exc:
@@ -75,11 +74,24 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == '__main__':
     if sys.version_info < (3, 10):
         sys.exit('需要 Python 3.10 或更新版本。')
-    port = int(llm.get('PORT') or 8765)
+    portable = local.platform == 'windows'
+    if portable:
+        import msvcrt
+        import ctypes
+        try:
+            local.library.path.parent.mkdir(exist_ok=True)
+            lock = (local.library.path.parent / 'running.lock').open('a+b')
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError:
+            ctypes.windll.user32.MessageBoxW(0, '请检查知练是否已在运行，或将整个压缩包解压到可写目录。', '知练', 48)
+            sys.exit(1)
+    port = int(llm.get('PORT') or (0 if portable else 8765))
     with ThreadingHTTPServer(('127.0.0.1', port), Handler) as server:
         url = f'http://127.0.0.1:{server.server_port}/'
         print('知练已启动  ' + url + '   按 Ctrl+C 停止。', flush=True)
-        if '--open' in sys.argv:
+        if portable:
+            print('请保留此窗口。记录自动保存在程序旁的 data 文件夹。关闭此窗口可退出知练。', flush=True)
+        if '--open' in sys.argv or (portable and '--no-open' not in sys.argv):
             threading.Timer(.4, webbrowser.open, args=(url,)).start()
         try:
             server.serve_forever()

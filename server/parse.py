@@ -6,7 +6,7 @@ import os
 import posixpath
 import re
 import shutil
-import subprocess
+import sys
 import tempfile
 from pathlib import Path, PurePosixPath
 from xml.etree import ElementTree as ET
@@ -81,9 +81,12 @@ def pdf(data):
 
 
 def legacy(data):
+    if sys.platform == 'android':
+        raise ValueError('旧版 PPT 请先另存为 PPTX 或 PDF 后导入。')
+    import subprocess
     if not data.startswith(bytes.fromhex('d0cf11e0a1b11ae1')):
         raise ValueError('请检查 PPT 格式或另存为 PPTX。')
-    tmp = ROOT / '.work'
+    tmp = (Path(sys.executable).parent if getattr(sys, 'frozen', False) else ROOT) / '.work'
     tmp.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=tmp) as folder:
         d = Path(folder)
@@ -159,7 +162,7 @@ def parse(files):
 
     for f in files:
         name = clean_name(f['name'])
-        data = base64.b64decode(f['data'], validate=True)
+        data = f['raw'] if isinstance(f.get('raw'), bytes) else base64.b64decode(f['data'], validate=True)
         if name.lower().endswith('.zip'):
             with archive(data) as z:
                 for member in z.infolist():

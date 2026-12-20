@@ -902,3 +902,56 @@ mark {
     font-size: 13px
   }
 }
+
+/* A persistent action area keeps the selected set visible on long lists. */
+.focus { margin-bottom: 18px }
+.focus h2 { margin: 0 }
+.focus p { margin-top: 8px }
+.focus b { color: var(--green) }
+.filters select { max-width: 100%; min-width: 0 }
+.filters select:first-child { flex: 1; min-width: 120px }
+.checkline, .bar { display: flex; align-items: center; gap: 10px }
+.checkline { flex-wrap: wrap; cursor: pointer; min-height: 44px }
+.checkline input[type=checkbox] { width: 21px; height: 21px; margin: 0; cursor: pointer }
+.checkline small { margin-left: auto }
+.mistakes article:first-child { border-top: 0; padding-top: 0 }
+.mistakes article:has(input:checked) h3 { color: var(--green) }
+.mistakes article p { margin-top: 8px }
+.bar {
+  position: sticky;
+  bottom: 12px;
+  justify-content: space-between;
+  padding: 14px 22px;
+  background: #113d42;
+  color: white;
+  border-radius: 16px;
+  box-shadow: 0 7px 25px #122f3b24;
+}
+.bar small { color: #c9ede4; line-height: 1.5 }
+.bar .primary { color: #073c37; background: #85e3be; white-space: nowrap }
+.bar button:disabled { opacity: .54 }
+.fields { display: grid; gap: 12px; margin: 18px 0 }
+.fields label { display: grid; gap: 5px; min-width: 0 }
+.fields input, .fields select {
+  font: inherit; width: 100%; max-width: 100%; min-width: 0;
+  padding: 10px; border-radius: 9px; border: 1px solid #b6cccc
+}
+#formError { color: #9d402c }
+#saveError { position: sticky; top: 0; z-index: 4; background: #fff0de; color: #862c10; padding: 12px }
+@media(max-width:700px) {
+  .bar { padding: 13px; gap: 6px; font-size: 13px; bottom: 6px }
+  .bar small { font-size: 11px; max-width: 155px }
+  .bar svg { display: none }
+  .bar button { padding: 11px 10px }
+  .title .row, .filters { gap: 8px }
+  .filters { display: grid; grid-template-columns: minmax(0, 1fr) auto }
+  .filters select:first-child { min-width: 0; width: 100% }
+  .filters .link { justify-self: start }
+  .filters button, .mistakes button { min-height: 42px }
+  .focus p { font-size: 14px }
+  .title { margin-bottom: 12px }
+  .paper .hint { font-size: 0 }
+  .paper .hint button { font-size: 15px }
+  .settings { padding: 10px 0 10px 4px }
+  .pages { max-height: 38vh }
+}
