@@ -2,13 +2,34 @@
 
 **基于大模型的文档智能出题与个性化复习系统**。把自己的课件变成中文四选一练习，从选错的答案回到依据，再用新题检验理解。
 
+## 下载知练
+
+**[Windows 直接下载 EXE](https://github.com/Haoziqier/zhilian-ai-quiz/releases/download/v1.0.0/Zhilian-1.0.0-Windows-x64.exe)　·　[Windows 免安装 ZIP](https://github.com/Haoziqier/zhilian-ai-quiz/releases/download/v1.0.0/Zhilian-1.0.0-Windows-x64.zip)　·　[安卓下载 APK](https://github.com/Haoziqier/zhilian-ai-quiz/releases/download/v1.0.0/Zhilian-1.0.0-Android.apk)**
+
+无需注册、安装 Python 或配置密钥即可体验。选择一个版本即可。查看 [全部版本与校验值](https://github.com/Haoziqier/zhilian-ai-quiz/releases/latest) 和 [图文使用说明](docs/getting-started.md)。
+
+| 设备 | 打开方式 | 自动保存位置 |
+|---|---|---|
+| Windows 10 / 11 x64 | 把 EXE 放进独立可写文件夹后双击，或完整解压 ZIP 后双击「知练.exe」。保留启动窗口，浏览器会自动打开 | EXE 旁的 `data` 文件夹 |
+| Android 9+，64 位 ARM 或 x86，需较新的系统 WebView | 用系统安装器打开 APK，启动知练，点「选择文件」或「选择文件夹」 | 应用私有空间，卸载会清空 |
+
+**第一次练习**　点「体验示例练习」→「生成练习」→ 第一题选甲 → 查看解析和原文。用自己的资料时，可先选 PDF 或 PPTX，勾选页面生成原文填空题。需要推理题时，在「设置」填写兼容模型接口，再选择「大模型生成」。
+
+**巩固错题**　点「错题本」，按知识点和作答状态筛选，勾选 1–12 题 →「生成专项复练」→「开始巩固」。支持跨练习勾选。程序会读取已保存的相关页，无需再找原文件。换设备时，先「导出错题」，再到另一台设备的「错题本」点「导入记录」。两端独立保存。
+
+<p align="center">
+  <img src="assets/screenshots/android-quiz.png" width="28%" alt="安卓答题">
+  <img src="assets/screenshots/android-wrong.png" width="28%" alt="筛选并勾选错题">
+  <img src="assets/screenshots/android-review.png" width="28%" alt="按知识点生成专项复练">
+</p>
+
 ![知练的学习空间和导入入口](assets/screenshots/01-home.png)
 
 复习时，课件、习题和作答记录往往分散在三个地方。知练把它们放到一道题的上下文里。学生可以核对页码，备考者可以单练错题，科研初学者可以从自己有权使用的资料中抽取概念。
 
 ## 两分钟启动
 
-使用 Python 3.10+ 和支持 IndexedDB 的现代浏览器。下载并解压项目后，在包含 `app.py` 的目录运行以下命令。仅体验演示时无需安装依赖。
+以下步骤供源码用户使用。准备 Python 3.10+ 和支持 IndexedDB 的现代浏览器。下载并解压源码后，在包含 `app.py` 的目录运行以下命令。仅体验演示时无需安装依赖。
 
 ```sh
 python app.py --open
@@ -18,11 +39,11 @@ Windows 也可双击 `start.bat`，macOS / Linux 可运行 `sh start.sh`。默�
 
 1. 选「体验示例练习」，保留全部 6 页，点击「生成练习」。
 2. 第一题选甲。查看为何漏掉零点能，展开逐项解析，点「查看原文」核对高亮公式。
-3. 进入「错题本」，点击「生成专项复练」，从能量反推激发序号。回到首轮重答，观察首答分保持不变。
+3. 进入「错题本」，勾选第一题，点击「生成专项复练」和「开始巩固」，从能量反推激发序号。回到首轮重答，观察首答分保持不变。
 
 ### 导入自己的资料
 
-在仓库根目录创建虚拟环境并安装 PDF 依赖。启动脚本会优先使用本目录的虚拟环境。
+EXE、ZIP 和 APK 已包含 PDF 解析依赖。源码用户在仓库根目录创建虚拟环境并安装依赖。启动脚本会优先使用本目录的虚拟环境。
 
 **Windows PowerShell**
 
@@ -44,7 +65,7 @@ sh start.sh
 |---|---|---|
 | PDF | 按物理页提取文字 | 无文字层的扫描页需预先 OCR。公式、图片和分栏请对照原件 |
 | PPTX | 按演示顺序读幻灯片文字 | 含隐藏页，忽略演讲备注和纯图片文字 |
-| PPT | 本机转换成 PDF 再解析 | 需可在命令行调用的 LibreOffice 或 Windows 上可用的演示文稿自动化组件。转换页号按导出结果，失败可另存为 PPTX |
+| PPT | 桌面端本机转换成 PDF 再解析 | 需 LibreOffice 命令行或 Windows 演示文稿自动化组件。手机端需预先另存为 PPTX 或 PDF |
 | 文件夹、ZIP | 选择文件夹或上传一级 ZIP，遍历其子目录 | 不展开嵌套压缩包，不处理加密文件 |
 
 每批最多 80 份、展开后共 32 MB、600 页、180 万字符，每页保留前 12000 字符。勾选需要的页再生成，建议按讲分批。仅处理可信资料。旧格式转换会启动本机办公组件。
@@ -64,7 +85,7 @@ sh start.sh
 
 ![作答页面](assets/screenshots/03-quiz.png)
 
-[六张实际运行截图](assets/screenshots/README.md) · [演示脚本](demo/sample-output.md) · [样例题库](eval/sample-questions.json)
+[运行截图](assets/screenshots/README.md) · [演示脚本](demo/sample-output.md) · [样例题库](eval/sample-questions.json) · [打包与验收](docs/build.md)
 
 ## 产品流程
 
@@ -89,8 +110,9 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  UI[原生网页] <--> IDB[(浏览器 IndexedDB)]
-  UI <--> API[本机 Python HTTP 服务]
+  UI[共享学习界面] <--> IDB[(源码版 IndexedDB)]
+  UI <--> API[桌面回环服务 / 安卓应用内桥接]
+  API <--> Store[(便携版与安卓本地记录)]
   API --> Parse[解析与页面指纹]
   API --> Quiz[选页 / 校验 / 评分]
   Parse --> UI
@@ -101,6 +123,8 @@ flowchart TB
 ```
 
 ## 模型配置
+
+两个客户端均可在右上角「设置」填写接口前缀、模型名和可选密钥，点击「应用设置」。设置仅本次打开有效，密钥不随错题导出。Windows 和源码用户也可以使用以下长期配置。
 
 将 `.env.example` 复制为 `.env`，也可使用同名进程环境变量，环境变量优先。填写并重启服务，在「设置」中检查主机和模型状态。下列地址仅示范本地服务的写法，模型名以已安装的模型为准。
 
@@ -120,9 +144,10 @@ ZHILIAN_PORT=8765
 
 运行 `python -m unittest discover -s tests -v`。测试覆盖解析顺序、演示题结构、答案边界、引句、错题排序、重复题和本地模拟接口。事实正确性需人工验算，参见 [评测细则](eval/rubric.md) 和 [报告](eval/eval-report.md)。
 
-题库和作答记录保存在当前浏览器的当前源。请固定使用同一地址，避免多标签页同时编辑。清除站点数据前先导出错题。导出包含相关页文本和答题历史，不包含未错题的完整进度。独立软件与 Skill 使用各自的记录格式。
+源码版学习记录保存在当前浏览器的当前源。请固定使用同一地址，避免多标签页同时编辑。迁移到免安装版前请先导出错题。导出包含相关页文本和答题历史，不包含未错题的完整进度。独立软件与 Skill 使用各自的记录格式。
 
 - [x] 本机服务、选页、三种出题路径、原文定位、错题专项和数据导入导出
+- [x] Windows 独立运行、Android 系统选文件、应用内错题筛选、跨练习勾选和本地自动保存
 - [ ] 页面图像预览、扫描件 OCR 与数学公式排版
 - [ ] 跨页语义去重、题目复核队列、间隔复习
 - [ ] 多模型实测与更多经授权的评测样本
