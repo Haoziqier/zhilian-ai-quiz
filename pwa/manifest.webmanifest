@@ -1,0 +1,18 @@
+{
+  "name": "知练 · 文档出题与错题复练",
+  "short_name": "知练",
+  "description": "导入课件，生成中文选择题，按错题知识点巩固练习。",
+  "lang": "zh-CN",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f7f7",
+  "theme_color": "#087967",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {"src":"./icon-192.png","type":"image/png","sizes":"192x192","purpose":"any"},
+    {"src":"./icon-512.png","type":"image/png","sizes":"512x512","purpose":"any"},
+    {"src":"./maskable.png","type":"image/png","sizes":"512x512","purpose":"maskable"}
+  ]
+}

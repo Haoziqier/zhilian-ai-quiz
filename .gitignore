@@ -40,6 +40,11 @@ exports/
 !skills/study-practice/assets/practice.html
 *.png
 !assets/screenshots/*.png
+!assets/online-qr.png
+!pwa/icon-192.png
+!pwa/icon-512.png
+!pwa/maskable.png
+!pwa/apple-touch-icon.png
 *.jpg
 *.jpeg
 # build & workspace

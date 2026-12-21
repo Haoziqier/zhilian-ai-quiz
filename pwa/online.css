@@ -1,0 +1,42 @@
+[hidden] { display: none !important }
+#offlineLabel {
+  display: inline-flex; align-items: center; gap: 6px; letter-spacing: 0;
+  color: #cce7e2; font-weight: 400; margin-left: 12px; font-size: 12px;
+}
+#offlineLabel::before { content: ""; width: 6px; height: 6px; background: #82ecbb; border-radius: 50% }
+#install {
+  display: inline-flex; color: #fff; padding: 10px 18px; border-radius: 10px;
+  min-height: 44px; font-weight: 600; margin-left: 12px; border: 1px solid #86c8bb80;
+  background: #ffffff0c; font-size: 15px;
+}
+#install:hover { background: #ffffff20 }
+.hero small { display: block; margin: 12px 0 0; color: #b8d8d3 }
+html { -webkit-text-size-adjust: 100% }
+body { padding-bottom: env(safe-area-inset-bottom) }
+main.wide:empty::before { content: '正在打开学习空间…'; display: block; text-align: center; padding-top: 20vh }
+@media(max-width: 700px) {
+  .fields input, select { font-size: 16px }
+  .hero { padding: 23px 20px 20px }
+  .hero h1 { font-size: clamp(21px, 6.45vw, 27px) }
+  .hero p { margin-bottom: 19px; font-size: 14px }
+  #install,.hero .mint { padding: 9px 13px; font-size: 14px }
+  #install { margin-left: 8px }
+  .hero small { margin-top: 10px }
+  #drop { margin-top: 14px; padding: 20px 8px }
+  .bar { bottom: max(6px, env(safe-area-inset-bottom)) }
+  .hint { font-size: 0 }
+  .heading { flex-wrap: wrap }
+  .settings { min-width: 35px; min-height: 44px }
+  .progress b { max-width: 40% }
+}
+@media(max-width:365px) {
+  .wide { padding: 0 10px }
+  header .wide { gap: 6px }
+  .brand { font-size: 16px }
+  nav { gap: 8px }
+  .panel { padding: 14px }
+  .hero { padding: 18px 13px }
+  .hero .mint, #install { padding: 8px }
+  #drop .row { gap: 6px }
+  #drop button { padding: 9px 7px }
+}

@@ -52,6 +52,7 @@ function modal(title, body) {
   $('dialog').scrollTop = 0
 }
 const mobile = !!window.Zhilian
+const onlineApp = window.ZhilianWeb
 const jobs = new Map()
 let nextJob = 0, connection, revision, saved = Promise.resolve(), failed = false
 window.receive = async id => {
@@ -66,6 +67,7 @@ window.receive = async id => {
   } catch (err) { job.reject(err) }
 }
 async function request(path, data) {
+  if (onlineApp) return onlineApp.request(path, data)
   if (mobile) return new Promise((resolve, reject) => {
     const id = ++nextJob
     jobs.set(id, {resolve, reject})
@@ -91,7 +93,7 @@ async function load() {
     return
   }
   await new Promise((resolve, reject) => {
-    const r = indexedDB.open('zhilian-quiz', 1)
+    const r = indexedDB.open(onlineApp ? 'zhilian-quiz-pwa' : 'zhilian-quiz', 1)
     r.onupgradeneeded = () => r.result.createObjectStore('library')
     r.onsuccess = () => {
       db = r.result;
@@ -100,8 +102,13 @@ async function load() {
     r.onerror = () => reject(r.error)
   })
   books = await new Promise((resolve, reject) => {
-    const r = db.transaction('library').objectStore('library').get('books')
-    r.onsuccess = () => resolve(r.result || [])
+    const store = db.transaction('library').objectStore('library')
+    const r = store.get('books')
+    const version = store.get('version')
+    version.onsuccess = () => {
+      revision = version.result || 0
+      resolve(r.result || [])
+    }
     r.onerror = () => reject(r.error)
   })
 }
@@ -124,16 +131,30 @@ async function save() {
     return saved
   }
   if (!db) return notify('浏览器存储不可用，退出前请导出错题。')
-  try {
-    await new Promise((resolve, reject) => {
+  const snapshot = structuredClone(books)
+  saved = saved.then(() => new Promise((resolve, reject) => {
       const tx = db.transaction('library', 'readwrite')
-      tx.objectStore('library').put(books, 'books')
-      tx.oncomplete = resolve
+      const store = tx.objectStore('library')
+      const current = store.get('version')
+      current.onsuccess = () => {
+        if ((current.result || 0) !== revision) {
+          tx.abort()
+          return
+        }
+        store.put(snapshot, 'books')
+        store.put(revision + 1, 'version')
+      }
+      tx.oncomplete = () => {
+        revision++
+        $('saveError').hidden = true
+        resolve()
+      }
       tx.onabort = reject
+    })).catch(() => {
+      $('saveError').textContent = '未保存。其他窗口可能已更新记录或空间不足。请先导出本页错题，再刷新页面。'
+      $('saveError').hidden = false
     })
-  } catch {
-    notify('本地存储空间不足，请导出错题后释放空间。')
-  }
+  return saved
 }
 const attempts = (b, q) => b.events.filter(x => x.id === q.id)
 // First attempts contribute to the score. Later attempts only affect review status.
@@ -178,10 +199,11 @@ function home() {
   stage('home',
     '<section class="hero"><div><span class="eyebrow">知练　/　个人学习空间</span><h1>把手边的资料，变成练习</h1><p>导入讲义，逐题回看原文。下一轮，专练曾经选错的地方。</p>' +
     btn('demo', '体验示例练习 ' + icon('arrow'), 'mint') +
-    '<small>6 道物理题 · 无需密钥</small></div><img src="/book.svg" alt=""></section>' +
+    '<small>6 道物理题 · 无需密钥</small></div><img src="./book.svg" alt=""></section>' +
     '<div class="columns"><section class="panel"><div class="row spread"><h2>导入学习资料</h2><span class="muted">每批最多 32 MB</span></div>' +
     '<div id="drop"><div class="symbol">' + icon('upload') +
-    '</div><h3>' + (mobile ? '从手机选择资料</h3><p>支持 PDF、PPTX 和 ZIP，旧版 PPT 请先转换' :
+    '</div><h3>' + (onlineApp ? '选择或拖入课件</h3><p>支持 PDF、PPTX 和 ZIP，旧版 PPT 请先转换' :
+      mobile ? '从手机选择资料</h3><p>支持 PDF、PPTX 和 ZIP，旧版 PPT 请先转换' :
       '拖放文件到这里</h3><p>支持 PDF、PPT、PPTX 和 ZIP 压缩包') + '</p><div class="row center">' + btn('files', icon(
       'file') + '选择文件', 'primary') + btn('folder', icon('folder') + '选择文件夹', 'outline') + '</div></div>' +
     '<p class="fine">仅导入可信资料。解析在本机进行，调用模型前会请你确认。</p></section>' +
@@ -196,6 +218,7 @@ function home() {
       '</div><h3>开始第一轮练习</h3><p>答题后，可在这里继续上次进度。</p>' + btn('logs', '导入已有错题', 'link') + '</div>') +
     '</section></div>')
   const d = $('drop')
+  if (onlineApp) onlineApp.decorate()
   d.ondragover = ev => {
     ev.preventDefault();
     d.classList.add('over')
@@ -223,6 +246,7 @@ function settings() {
     '<label>模型名称<input id="modelName" autocomplete="off"></label>' +
     '<label>API Key（按需）<input id="key" type="password" autocomplete="off" placeholder="仅本次使用"></label></div>' +
     '<p class="fine">兼容 Chat Completions，地址省略 /chat/completions。仅本次打开有效，密钥不写入学习记录。模型出题前会确认发送范围。</p>' +
+    (onlineApp ? '<p class="fine">网页版由浏览器直连，仅支持允许跨域请求的 HTTPS 接口。请使用可信地址和限额临时密钥，勿在公用设备输入。</p>' : '') +
     '<p id="formError" role="alert"></p><div class="row">' + btn('connect','应用设置','primary') +
     (connection ? btn('resetModel','恢复默认','outline') : '') + '</div>')
   $('endpoint').value = connection?.BASE_URL || ''
@@ -276,7 +300,7 @@ async function upload(files) {
   if (files.length > 80 || files.reduce((s, f) => s + f.size, 0) > 32 * 1024 * 1024) throw Error(
     '每批最多 80 个文件、合计 32 MB。')
   draft = await busy('正在按页解析资料', async () => request('parse', {
-    files: await Promise.all(files.map(encode))
+    files: onlineApp ? files : await Promise.all(files.map(encode))
   }))
   draft.name = files.length === 1 ? files[0].name : files[0].name + ' 等 ' + files.length + ' 份资料'
   preview()
@@ -762,7 +786,8 @@ async function init() {
         '</p><p>出于保护，未覆盖原记录。请检查存储空间和目录权限，重新启动应用。</p></section>')
       return
     }
-    notify('无法打开本地数据库，当前练习仅在此窗口内有效。')
+    $('saveError').textContent = '当前浏览器无法保留记录，请使用普通窗口，离开前导出错题。'
+    $('saveError').hidden = false
   }
   home()
   $('state').textContent = config.ready ? '模型已配置' : '本地演示'
