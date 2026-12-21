@@ -2,11 +2,23 @@
 
 **基于大模型的文档智能出题与个性化复习系统**。把自己的课件变成中文四选一练习，从选错的答案回到依据，再用新题检验理解。
 
+## [直接打开知练在线版 ↗](https://haoziqier.github.io/zhilian-ai-quiz/)
+
+电脑点击链接，手机也可以扫码。无需下载客户端或注册。第一次打开后，点 **体验示例练习 → 生成练习**，或直接选择自己的 PDF、PPTX 和 ZIP。
+
+<a href="https://haoziqier.github.io/zhilian-ai-quiz/"><img src="assets/online-qr.png" alt="手机扫码打开知练" width="156"></a>
+
+点「添加到桌面」，在手机或电脑上像应用一样打开。首次联网打开并等到「已可离线使用」后，可以断网读资料、练习和复盘。资料解析在浏览器内进行，记录保存在当前浏览器。切换设备前请导出错题。
+
+本地模式提供原文填空与示例变式。大模型出题需要自行配置支持跨域访问的 HTTPS 接口并确认发送。详见[在线使用、安装与备份](docs/getting-started.md#在线版)和[网页版构建说明](docs/pwa.md)。
+
+![知练网页版首页](assets/screenshots/online.png)
+
 ## 下载知练
 
 **[Windows 直接下载 EXE](https://github.com/Haoziqier/zhilian-ai-quiz/releases/download/v1.0.0/Zhilian-1.0.0-Windows-x64.exe)　·　[Windows 免安装 ZIP](https://github.com/Haoziqier/zhilian-ai-quiz/releases/download/v1.0.0/Zhilian-1.0.0-Windows-x64.zip)　·　[安卓下载 APK](https://github.com/Haoziqier/zhilian-ai-quiz/releases/download/v1.0.0/Zhilian-1.0.0-Android.apk)**
 
-无需注册、安装 Python 或配置密钥即可体验。选择一个版本即可。查看 [全部版本与校验值](https://github.com/Haoziqier/zhilian-ai-quiz/releases/latest) 和 [图文使用说明](docs/getting-started.md)。
+客户端独立运行，均可免密钥体验。查看 [全部版本与校验值](https://github.com/Haoziqier/zhilian-ai-quiz/releases/latest) 和 [图文使用说明](docs/getting-started.md)。
 
 | 设备 | 打开方式 | 自动保存位置 |
 |---|---|---|
@@ -110,7 +122,10 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-  UI[共享学习界面] <--> IDB[(源码版 IndexedDB)]
+  UI[共享学习界面] <--> IDB[(在线版与源码版 IndexedDB)]
+  UI <--> Web[网页端本地解析与命题]
+  Web --> Offline[离线缓存与自编样例]
+  Web --> Model
   UI <--> API[桌面回环服务 / 安卓应用内桥接]
   API <--> Store[(便携版与安卓本地记录)]
   API --> Parse[解析与页面指纹]
@@ -148,6 +163,7 @@ ZHILIAN_PORT=8765
 
 - [x] 本机服务、选页、三种出题路径、原文定位、错题专项和数据导入导出
 - [x] Windows 独立运行、Android 系统选文件、应用内错题筛选、跨练习勾选和本地自动保存
+- [x] PWA 在线阅读课件、添加到桌面、离线出题与本机错题本
 - [ ] 页面图像预览、扫描件 OCR 与数学公式排版
 - [ ] 跨页语义去重、题目复核队列、间隔复习
 - [ ] 多模型实测与更多经授权的评测样本
