@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#087967">
+<meta name="apple-mobile-web-app-title" content="知练">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="导入 PDF、PPTX 或 ZIP，在浏览器里出题、判分、查原文，按勾选错题专项复练。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<title>知练 · 学习空间</title>
+<link rel="icon" href="./mark.svg">
+<link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./online.css">
+<script defer src="./online.js"></script>
+<script defer src="./app.js"></script>
+</head>
+<body>
+<header><div class="wide"><button class="brand" data-do="home"><img src="./mark.svg" alt="" width="36">知练</button>
+<nav><button data-do="home">学习空间</button><button data-do="wrong">错题本 <span id="num">0</span></button></nav>
+<button class="settings" data-do="settings"><i></i><span id="state">本机模式</span> <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h10m4 0h4M3 17h4m4 0h10"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/></svg>设置</button></div></header>
+<div id="saveError" role="alert" hidden></div>
+<main id="main" class="wide"></main>
+<input hidden id="files" multiple type="file" accept=".pdf,.ppt,.pptx,.zip">
+<input hidden id="folder" multiple type="file" webkitdirectory>
+<input hidden id="logs" type="file" accept=".json" multiple>
+<dialog id="dialog"></dialog>
+<dialog id="busy"><div class="spinner"></div><b id="task"></b><p>请保持窗口开启</p></dialog>
+<div id="toast" role="status" hidden></div>
+<noscript>需要启用 JavaScript 才能进行练习。</noscript>
+</body></html>
